@@ -1,7 +1,5 @@
 #include "get_line.h"
 
-
-
 int   len(char  *src)
 {
   if(!src)
@@ -13,129 +11,133 @@ int   len(char  *src)
   return i;
 }
 
-int mem_set(char *buff, int s){
-  while(s>1)
-  {
-    *buff = '\0';
-    buff++;
-    s--;
-  }
-  *buff = '\0';
-  return 1;
-}
-
-int memset_after(char *buff, int s)
+char  *subString(char *src, int begin, int end)
 {
-   while(buff[s])
+  if(!src || begin >= end)
   {
-    buff[s] = '\0';
-    s++;
+    free(src);
+    return NULL;
   }
-}
 
-int rewriting(char  *src, int n){
+  int size;
+  size = end - begin;
+  char  *newString;
+  newString = malloc(sizeof(char) * size + 1);
+  if(!newString)
+  {
+    free(src);
+    return NULL;
+  }
+
   int i;
   i = 0;
-  while(src[i])
+  while(i<size)
+    newString[i++] = src[begin++]; 
+
+  newString[i] = '\0';
+  free(src);
+  return newString;
+}
+
+char  *cleanStash(char *src)
+{
+  int i = 0;
+  int fullSize;
+  fullSize = len(src);
+
+  while(src[i] != '\n' && src[i] != '\0')
+    i++;
+
+  if(!(src[i]))
   {
-    if (i >= n)
-      src[i] = '\0';
+    free(src);
+    return NULL;
+  }
+  return subString(src,i+1,fullSize);
+}
+
+char  *extractLine(char *src)
+{
+  int i;
+  i = 0;
+  if(!(src) || !(src[0]))
+    return NULL;
+
+  while(src[i] != '\n' && src[i])
+    i++;
+
+  char  *line;
+  int isNewLine;
+  isNewLine = (src[i] == '\n');
+  line = malloc(sizeof(char) * (i + isNewLine + 1));
+  if(!line)
+    return NULL;
+
+  int j = 0;
+  while(j < i)
+  {
+    line[j] =src[j];
+    j++;
+  }
+
+  if(isNewLine)
+    line[j++] = '\n';
+
+  line[j] ='\0';
+
+  return line;
+}
+
+char  *strJoin(char *src1, char *src2)
+{
+  char  *newSrc;
+  int size;
+
+  size = len(src1) + len(src2);
+  newSrc = malloc(sizeof(char) * size + 1);
+  if(!newSrc)
+    return NULL;
+
+  int i = 0;
+  while(src1[i])
+  {
+    newSrc[i] = src1[i];
     i++;
   }
-  return 1;
-} 
-
-void    ft_lstdelone(t_list *lst, void (*del)(void*))
-{
-if (!del)
-		return ;
-	if (lst)
-	{
-		(*del)(lst->content);
-		free(lst);
-	}
+  while(*src2 != '\0')
+  {
+    newSrc[i] = *src2;
+    i++;
+    src2++;
+  }
+  newSrc[i] = '\0';
+  free(src1);
+  return newSrc;
 }
 
-void    ft_lstclear(t_list **lst, void (*del)(void*))
+char  *readAndStore(int fd,char *buffer, char  *stash)
 {
-	t_list	*tmp;
+  int readBytes;
+  int flag;
+  flag = 1;
 
-	if (!del || !lst)
-		return ;
-	while (*lst)
-	{
-		tmp = (*lst)->next;
-		ft_lstdelone(*lst, del);
-		*lst = tmp;
-	}
-}
-
-t_list    *ft_lstlast(t_list *lst)
-{
-	while (lst)
-	{
-		if (!lst->next)
-			return (lst);
-		lst = lst->next;
-	}
-	return (lst);
-}
-
-void    ft_lstadd_back(t_list **alst, t_list *new)
-{
-	t_list	*last;
-
-	if (alst)
-	{
-		if (*alst)
-		{
-			last = ft_lstlast(*alst);
-			last->next = new;
-		}
-		else
-			*alst = new;
-	}
-}
-
-void  ft_lstadd_front(t_list **alst, t_list *new)
-{
-	if (alst)
-	{
-		if (*alst)
-			new->next = *alst;
-		*alst = new;
-	}
-}
-
-t_list    *ft_lstnew(void *content)
-{
-	t_list	*new;
-
-	new = malloc(sizeof(t_list));
-	if (new == NULL)
-		return (NULL);
-	new->content = content;
-	new->next = 0;
-	return (new);
-}
-
-int ft_lstsize(t_list *lst)
-{
-	size_t	i;
-
-	i = 0;
-	while (lst)
-	{
-		lst = lst->next;
-		i++;
-	}
-	return (i);
-}
-
-void   del(void  *content)
-{
-  if (content)
-    free(content);
+  while(flag)
+  {
+    readBytes = read(fd,buffer,BUFFER_SIZE);
+    if (readBytes <= 0)
+      break;
+    buffer[readBytes] = '\0';
+    int i;
+    i = 0;
+    while(buffer[i])
+    {
+      if(buffer[i] == '\n')
+        flag = 0;
+      i++;
+    }
+    stash = strJoin(stash,buffer);
+  }
+  return stash;
 }
 
 
